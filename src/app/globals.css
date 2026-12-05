@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/*
+ * StoryForge design tokens.
+ * Palette: warm near-black "ink" surfaces, warm-white text, one accent ("ember", the colour of a
+ * key light) and a cool secondary ("arc", used for live/processing states). Status colours are
+ * reserved for pipeline and job state; do not use them decoratively.
+ */
+@theme {
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink-950: #070709;
+  --color-ink-900: #0b0b0f;
+  --color-ink-850: #101016;
+  --color-ink-800: #15151d;
+  --color-ink-750: #1b1b25;
+  --color-ink-700: #23232f;
+  --color-ink-600: #2e2e3c;
+
+  --color-fg: #eceae4;
+  --color-fg-muted: #a3a1ad;
+  --color-fg-subtle: #6d6b79;
+  --color-fg-faint: #4a4956;
+
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+
+  --color-ember-300: #ffc79e;
+  --color-ember-400: #ffa86b;
+  --color-ember-500: #f58a45;
+  --color-ember-600: #d96c2b;
+  --color-ember-950: #2a160b;
+
+  --color-arc-300: #a6e6f5;
+  --color-arc-400: #6fd2ea;
+  --color-arc-500: #3fb6d6;
+  --color-arc-950: #0a2128;
+
+  --color-success: #5fd39a;
+  --color-success-bg: #0e2219;
+  --color-warning: #f2c14e;
+  --color-warning-bg: #2a2109;
+  --color-danger: #f26d6d;
+  --color-danger-bg: #2b1112;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 0 0 1px rgb(245 138 69 / 0.4), 0 8px 28px -8px rgb(245 138 69 / 0.45);
+
+  /*
+   * Chart fills, validated against the panel surface (#0b0b0f) with the dataviz palette
+   * validator. In the order completed → processing → queued → awaiting → failed → cancelled →
+   * pending, adjacent pairs clear colour-vision ΔE 10.3 and normal-vision ΔE 15.5. The two grays
+   * are deliberate neutrals ("cancelled", "not started"). Status fills always ship with an icon
+   * and a label beside them; `viz-series` is the single-series fill.
+   */
+  --color-viz-series: #e2783a;
+  --color-viz-completed: #4db377;
+  --color-viz-processing: #19aada;
+  --color-viz-queued: #846ad6;
+  --color-viz-awaiting: #c7902a;
+  --color-viz-failed: #c5353a;
+  --color-viz-cancelled: #6d6b79;
+  --color-viz-pending: #34333f;
+  --color-viz-grid: rgb(255 255 255 / 0.06);
+  --color-viz-axis: rgb(255 255 255 / 0.16);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-shimmer: shimmer 1.8s linear infinite;
+  --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
+  --animate-page-in: page-in 0.45s var(--ease-out-expo) both;
+
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background: var(--color-ink-950);
+  }
+
+  body {
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgb(245 138 69 / 0.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgb(63 182 214 / 0.05), transparent 60%),
+      var(--color-ink-950);
+    background-attachment: fixed;
+  }
+
+  /* Film grain: a fixed, very low-opacity noise layer over the whole UI. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  ::selection {
+    background: rgb(245 138 69 / 0.35);
+    color: var(--color-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ember-500);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-600) transparent;
+  }
+}
+
+/* Named type-* (not text-*) so tailwind-merge never mistakes them for text colours or sizes. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+@utility type-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
