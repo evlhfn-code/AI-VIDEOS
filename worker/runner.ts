@@ -3,7 +3,7 @@ import { z } from "zod";
 import { JOB_DEFINITIONS, isJobType, type JobType } from "@/pipeline/jobs";
 import type { AdminSupabaseClient } from "@/server/supabase/admin";
 import type { Json } from "@/shared/database.types";
-import { NonRetryableError, ShutdownError, toError } from "./errors";
+import { NonRetryableError, ShutdownError, isRetryable, toError } from "./errors";
 import type { HandlerRegistry, JobContext, JobHandler, JobRow, WorkerConfig } from "./types";
 
 export interface RunnerDeps {
@@ -190,7 +190,7 @@ export class Runner {
       // An abort surfaces as a generic AbortError; report why the job was stopped instead.
       const reason: unknown = controller.signal.aborted ? controller.signal.reason : undefined;
       const error = reason instanceof Error ? reason : toError(thrown);
-      const retryable = !(error instanceof NonRetryableError);
+      const retryable = isRetryable(error);
       const { data: status, error: rpcError } = await admin.rpc("fail_job", {
         p_job_id: job.id,
         p_worker: config.workerId,

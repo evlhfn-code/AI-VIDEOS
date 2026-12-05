@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { JOB_DEFINITIONS, JOB_TYPES, idempotencyKeys, isJobType, jobLabel, jobSubject, parseJobPayload } from "@/pipeline/jobs";
 import { summarizeMedia } from "@/shared/media";
-import { NonRetryableError } from "../../worker/errors";
+import { ProviderError } from "@/providers/types";
+import { NonRetryableError, ShutdownError, isRetryable } from "../../worker/errors";
 import { frameRate, parseProbe, rotationOf } from "../../worker/media/probe";
 
 describe("job registry", () => {
@@ -34,6 +35,16 @@ describe("job registry", () => {
     expect(isJobType("render.final")).toBe(false);
     expect(jobLabel("asset.probe")).toBe("Analyse media");
     expect(jobLabel("render.final")).toBe("render.final");
+  });
+});
+
+describe("isRetryable", () => {
+  it("retries transient failures and fails permanent ones at once", () => {
+    expect(isRetryable(new Error("socket hang up"))).toBe(true);
+    expect(isRetryable(new ShutdownError())).toBe(true);
+    expect(isRetryable(new NonRetryableError("unreadable file"))).toBe(false);
+    for (const status of [408, 409, 429, 500, 503]) expect(isRetryable(ProviderError.fromStatus("p", status, "x")), String(status)).toBe(true);
+    for (const status of [400, 401, 403, 404, 422]) expect(isRetryable(ProviderError.fromStatus("p", status, "x")), String(status)).toBe(false);
   });
 });
 

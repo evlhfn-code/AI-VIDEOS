@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type pg from "pg";
 import pino from "pino";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ProviderError } from "@/providers/types";
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
 import type { Database } from "@/shared/database.types";
 import { HANDLERS } from "../../worker/handlers";
@@ -240,6 +241,28 @@ describe.skipIf(!hasFfmpeg)("worker: asset.probe", () => {
     expect(new Date(retried.run_at).getTime()).toBeGreaterThan(Date.now());
     expect(cleanups).toBe(0);
     expect((await getAsset(id)).status).toBe("pending");
+  });
+
+  it("follows a provider error's retryable flag", async () => {
+    const rejectedId = await createAsset("image", "image.png", "image/png");
+    const limitedId = await createAsset("image", "image.png", "image/png");
+    const rejected = await enqueue(rejectedId, 3);
+    const limited = await enqueue(limitedId, 3);
+    const provider: JobHandler<"asset.probe"> = {
+      run: async ({ payload }) => {
+        throw payload.assetId === rejectedId
+          ? ProviderError.fromStatus("test-provider", 400, "Bad Request")
+          : ProviderError.fromStatus("test-provider", 429, "Too Many Requests");
+      },
+    };
+    await runJobs(2, { "asset.probe": provider });
+
+    const failed = await getJob(rejected.id);
+    expect(failed).toMatchObject({ status: "failed", attempts: 1 });
+    expect(failed.last_error).toMatch(/400 Bad Request/);
+    const retried = await getJob(limited.id);
+    expect(retried).toMatchObject({ status: "queued", attempts: 1 });
+    expect(retried.last_error).toMatch(/429 Too Many Requests/);
   });
 
   it("runs the failure cleanup once retries are used up", async () => {

@@ -172,17 +172,24 @@ async function main() {
       );
     });
 
-    await step("worker analyses the uploads", async () => {
-      const deadline = Date.now() + ANALYSIS_TIMEOUT_MS;
-      for (;;) {
-        await page.goto(`${BASE}/assets?project=${projectUrl.split("/").pop()}`);
-        await streamed(page);
-        const pending = await visible(studio(page).getByText("Analysing", { exact: false })).count();
-        const failed = await visible(studio(page).getByText("Analysis failed")).count();
-        if (failed > 0) throw new Error("an upload failed analysis; see the Jobs page");
-        if (pending === 0) break;
-        if (Date.now() > deadline) throw new Error("analysis did not finish. Is `pnpm worker` running?");
-        await page.waitForTimeout(1_000);
+    await step("worker analyses the uploads; the library updates without a reload", async () => {
+      await page.goto(`${BASE}/assets?project=${projectUrl.split("/").pop()}`);
+      await streamed(page);
+      // The page refreshes itself while analysis runs, so wait on the live DOM.
+      const finished = await page
+        .waitForFunction(
+          () => {
+            const main = [...document.querySelectorAll("#main")].find((el) => el.checkVisibility());
+            const text = main?.textContent ?? "";
+            return text.includes("Analysis failed") || !text.includes("Analysing");
+          },
+          null,
+          { timeout: ANALYSIS_TIMEOUT_MS, polling: 500 },
+        )
+        .then(() => true, () => false);
+      if (!finished) throw new Error("analysis did not finish. Is `pnpm worker` running?");
+      if ((await visible(studio(page).getByText("Analysis failed")).count()) > 0) {
+        throw new Error("an upload failed analysis; see the Jobs page");
       }
       await settle(page, "04-assets");
     });

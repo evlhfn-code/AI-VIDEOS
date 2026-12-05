@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ExternalLink, FileText, RotateCcw, Trash2 } from "lucide-react";
 import { AssetEditForm } from "@/components/assets/asset-edit-form";
+import { AutoRefresh } from "@/components/common/auto-refresh";
 import { RelativeTime } from "@/components/common/relative-time";
 import { PageHeader, PageHeaderSkeleton } from "@/components/layout/page-header";
 import { ActionButton } from "@/components/ui/action-button";
@@ -46,9 +47,11 @@ async function AssetView({ params }: Pick<PageProps<"/assets/[assetId]">, "param
   ]);
   const project = projects.find((p) => p.id === asset.project_id) ?? null;
   const media = summarizeMedia(asset.metadata);
+  const analysing = asset.status === "pending" && (job?.status === "queued" || job?.status === "processing");
 
   return (
     <>
+      <AutoRefresh active={analysing} />
       <PageHeader
         back={{ href: project ? `/assets?project=${project.id}` : "/assets", label: project ? `${project.title} assets` : "Asset library" }}
         eyebrow={`${asset.kind} · ${ASSET_ROLE_LABELS[asset.role]}`}

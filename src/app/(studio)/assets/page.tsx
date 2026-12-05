@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Images, Search } from "lucide-react";
 import { AssetCard } from "@/components/assets/asset-card";
 import { Uploader } from "@/components/assets/uploader";
+import { AutoRefresh } from "@/components/common/auto-refresh";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
@@ -11,6 +12,7 @@ import { Input, Label, Select } from "@/components/ui/form";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { requireUser } from "@/server/auth";
 import { type AssetFilter, listAssets } from "@/server/services/assets";
+import { countActiveJobs } from "@/server/services/jobs";
 import { listProjects } from "@/server/services/projects";
 import { ASSET_KINDS, type AssetKind } from "@/shared/domain";
 import { isUuid } from "@/shared/ids";
@@ -51,10 +53,13 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
   const filter: AssetFilter = { kind, projectId, query, tag };
   const [projects, assets] = await Promise.all([listProjects(supabase, { status: "active" }), listAssets(supabase, filter)]);
   const filtered = Boolean(query || tag || kind || projectId);
+  // Keep "Analysing" badges current while the worker can still finish them.
+  const analysing = assets.some((a) => a.status === "pending") && (await countActiveJobs(supabase, "asset.probe")) > 0;
   const uploadProject = projectId && projectId !== "unsorted" && projects.some((p) => p.id === projectId) ? projectId : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <AutoRefresh active={analysing} />
       <div className="flex min-w-0 flex-col gap-5">
         <form method="get" action="/assets" role="search" className="grid gap-3 rounded-lg border border-line bg-ink-900/60 p-3 sm:grid-cols-[minmax(0,1fr)_9rem_11rem_auto] sm:items-end">
           <div className="flex flex-col gap-1.5">

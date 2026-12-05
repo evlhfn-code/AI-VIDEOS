@@ -61,27 +61,33 @@ src/
   app/                 Next.js routes only (thin: parse input, call services, render)
     (auth)/            login, signup
     (studio)/          authenticated app shell + modules
-    auth/              OAuth/email callback + sign-out route handlers
+    auth/confirm/      route handler for links in auth emails (sign-in, sign-up and sign-out
+                       are Server Actions in (auth)/actions.ts)
   components/
     ui/                design system primitives (no data access)
     layout/            app shell, sidebar, page headers
     <module>/          feature components per studio module
   server/              server-only code (`import "server-only"`)
-    supabase/          clients: server (user session), admin (service role)
+    supabase/          clients: server (user session, RLS), admin (service-role factory shared
+                       with the worker), service (the web process's service-role client)
     auth.ts            requireUser(), the data-access-layer entry point
     services/          domain services: projects, episodes, assets, usage, dashboard
-  pipeline/            stage definitions, job types, queue client, cost estimation
-  providers/           provider interfaces + adapters (llm, image, video, voice, audio)
+  config/              env-schema.ts: environment schema shared by web and worker
+  lib/                 small shared helpers: cn(), logger factory, signed upload
+  pipeline/            job registry (types, payload schemas, labels, paid flag), idempotency keys
+  providers/           provider interfaces, registry, cost estimation + usage ledger;
+                       adapters arrive in M2–M4 (adapters/)
   render/              Remotion compositions and render service            (M5)
-  shared/              client-safe: types, zod schemas, constants, formatting
-  proxy.ts             session refresh + route protection (Next 16 "proxy")
-worker/                worker entry point and job handlers
+  shared/              client-safe: domain vocabulary (stages, labels), zod schemas, formatting,
+                       generated database types
+  proxy.ts             session refresh + redirects (Next 16 "proxy"; not the authorization layer)
+worker/                worker entry point, runner, job handlers, media helpers (ffprobe, download)
 supabase/
   migrations/          SQL migrations (the only way the schema changes)
   config.jsonc         local Supabase stack configuration
 tests/
   unit/                vitest, no network
-  db/                  vitest against local Supabase Postgres (RLS, queue)
+  db/                  vitest against local Supabase (RLS, privileges, queue, worker end to end)
   e2e/                 Playwright smoke tests against a running app
 .claude/
   skills/              six custom Claude Code skills (M2)
@@ -99,7 +105,7 @@ Rules: `src/app` contains no business logic; `src/shared` imports nothing from `
 | Framework | Next.js 16 (App Router, Cache Components, Turbopack) | Server Components keep data access on the server; Server Actions for mutations |
 | Language | TypeScript, `strict` | One type system across UI, server, worker |
 | Styling | Tailwind CSS v4 + own token-based design system | Tokens in `globals.css` `@theme`; primitives in `components/ui` |
-| Motion | `motion` (Framer Motion) | Page and panel transitions, loading states |
+| Motion | CSS animations + `motion` (Framer Motion's successor) | CSS for page entry and loading states (works without JavaScript, honours reduced motion); `motion` for interactive transitions such as the upload queue |
 | Database/Auth/Storage | Supabase (Postgres 17) | RLS for multi-user safety; Storage for media; one service |
 | Validation | zod v4 | Shared schemas for forms, actions, job payloads, provider I/O |
 | Jobs | Postgres-backed queue (own `jobs` table) | No extra infrastructure; transactional with domain writes; visible in UI. See [ADR 0002](decisions/0002-postgres-job-queue.md) |
@@ -197,11 +203,12 @@ Details in [`PIPELINE.md`](PIPELINE.md).
 
 | Mode | How it runs |
 |---|---|
-| Local development | `supabase start` (Docker) + `pnpm dev` + `pnpm worker`; mock providers by default |
+| Local development | `pnpm db:start` (Supabase in Docker) + `pnpm dev` + `pnpm worker`. No provider is configured by default; mock adapters can be selected with `*_PROVIDER=mock` once they exist (from Milestone 2). |
 | Production | Hosted Supabase project; web on any Node host; worker as a long-running process with FFmpeg and Chromium (Remotion). Not deployed until you ask. |
 
-Configuration is validated at startup by `src/server/env.ts` (zod). Required variables are listed
-in [`../.env.example`](../.env.example).
+Configuration is validated with one zod schema, `src/config/env-schema.ts`: the web app checks it
+on first use (`src/server/env.ts`), the worker at start-up. Every variable is listed in
+[`../.env.example`](../.env.example); setup steps are in the [README](../README.md).
 
 ## 9. Milestones
 

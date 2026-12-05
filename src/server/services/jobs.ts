@@ -86,6 +86,17 @@ export async function listJobs(
   return data;
 }
 
+/** How many of the user's jobs of this type are queued or running (RLS scopes the count). */
+export async function countActiveJobs(supabase: AppSupabaseClient, type: JobType): Promise<number> {
+  const { count, error } = await supabase
+    .from("jobs")
+    .select("id", { count: "exact", head: true })
+    .eq("type", type)
+    .in("status", ["queued", "processing"]);
+  if (error) throw new Error(`Could not check running jobs: ${error.message}`);
+  return count ?? 0;
+}
+
 /** The job behind a piece of work, found by its idempotency key (e.g. an asset's analysis). */
 export async function getJobByKey(supabase: AppSupabaseClient, idempotencyKey: string): Promise<JobRow | null> {
   const { data, error } = await supabase.from("jobs").select("*").eq("idempotency_key", idempotencyKey).maybeSingle();

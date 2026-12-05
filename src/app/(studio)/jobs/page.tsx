@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Ban, ListChecks, RotateCcw } from "lucide-react";
 import { StatusDistribution } from "@/components/charts/status-distribution";
 import { RelativeTime } from "@/components/common/relative-time";
-import { AutoRefresh } from "@/components/jobs/auto-refresh";
+import { AutoRefresh } from "@/components/common/auto-refresh";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActionButton } from "@/components/ui/action-button";
 import { StatusBadge } from "@/components/ui/badge";

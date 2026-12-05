@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * Re-fetches the current route on an interval while `active` is true and the tab is visible.
- * Live updates via Supabase Realtime replace this in a later milestone (see docs/CHECKLIST.md).
+ * Re-fetches the current route on an interval while `active` is true and the tab is visible, so
+ * pages that show background work (jobs, media analysis) stay current. Supabase Realtime replaces
+ * this in a later milestone (see docs/CHECKLIST.md).
  */
 export function AutoRefresh({ active, intervalMs = 4000 }: { active: boolean; intervalMs?: number }) {
   const router = useRouter();
