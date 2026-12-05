@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { STAGES } from "@/shared/domain";
 import { anon, as, createPool, createUser, deleteUsers, service, user } from "./helpers";
 
 /**
@@ -174,12 +175,9 @@ describe("projects and episodes", () => {
     expect(rows).toHaveLength(17);
     expect(rows[0]).toMatchObject({ stage: "concept", position: 1, status: "pending" });
     expect(rows[16]).toMatchObject({ stage: "export", position: 17 });
-    expect(rows.filter((r) => r.requires_approval).map((r) => r.stage)).toEqual([
-      "script_approval",
-      "character_approval",
-      "storyboard_approval",
-      "image_approval",
-    ]);
+    // The app's stage catalogue must match what the database creates: order and approval gates.
+    expect(rows.map((r) => r.stage)).toEqual(STAGES.map((s) => s.key));
+    expect(rows.map((r) => r.requires_approval)).toEqual(STAGES.map((s) => s.approvalGate));
   });
 
   it("does not let users change pipeline stage state directly", async () => {

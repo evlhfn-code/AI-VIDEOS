@@ -42,6 +42,21 @@ export function parseJobPayload<T extends JobType>(type: T, payload: unknown): J
   return JOB_DEFINITIONS[type].payload.parse(payload) as JobPayload<T>;
 }
 
+/** The record a job works on, so lists can link to it. */
+export type JobSubject = { kind: "asset"; id: string };
+
+/**
+ * Reads a job's subject from its payload. Parses defensively: a row can predate a payload schema
+ * change, and a list should still render it.
+ */
+export function jobSubject(type: string, payload: unknown): JobSubject | null {
+  if (type === "asset.probe") {
+    const parsed = JOB_DEFINITIONS["asset.probe"].payload.safeParse(payload);
+    return parsed.success ? { kind: "asset", id: parsed.data.assetId } : null;
+  }
+  return null;
+}
+
 /** Deterministic idempotency keys: the same logical work always maps to the same key. */
 export const idempotencyKeys = {
   assetProbe: (assetId: string) => `asset.probe:${assetId}`,

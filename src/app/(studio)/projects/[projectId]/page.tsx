@@ -18,7 +18,7 @@ import { listEpisodes } from "@/server/services/episodes";
 import { getProject } from "@/server/services/projects";
 import { getUsageSummary } from "@/server/services/usage";
 import { STAGE_BY_KEY, genreLabel, stageProgress } from "@/shared/domain";
-import { formatCount, formatUsd } from "@/shared/format";
+import { formatCount, formatQuantity, formatUsd } from "@/shared/format";
 import { isUuid } from "@/shared/ids";
 import { createEpisodeAction, setProjectStatusAction } from "../actions";
 
@@ -240,7 +240,7 @@ async function ProjectView({ params }: Pick<PageProps<"/projects/[projectId]">, 
               </div>
               {usage.unknownCostRequests > 0 ? (
                 <Badge tone="warning" className="self-start">
-                  {formatCount(usage.unknownCostRequests)} calls with unknown cost
+                  {formatQuantity(usage.unknownCostRequests, "call")} with unknown cost
                 </Badge>
               ) : null}
               {project.budget_usd_micros !== null && project.budget_usd_micros > 0 ? (

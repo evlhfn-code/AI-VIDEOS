@@ -13,7 +13,7 @@ import { jobLabel } from "@/pipeline/jobs";
 import type { DashboardData, ProductionItem } from "@/server/services/dashboard";
 import type { UsageSummary } from "@/server/services/usage";
 import { STAGE_BY_KEY, genreLabel, stageProgress } from "@/shared/domain";
-import { formatBytes, formatCount, formatUsd } from "@/shared/format";
+import { formatBytes, formatCount, formatQuantity, formatUsd } from "@/shared/format";
 import { formatShare } from "@/components/charts/scale";
 
 export function DashboardView({ data }: { data: DashboardData }) {
@@ -46,9 +46,9 @@ export function DashboardView({ data }: { data: DashboardData }) {
             value={formatUsd(data.usage.knownCostUsdMicros)}
             detail={
               data.usage.unknownCostRequests > 0
-                ? `Plus ${formatCount(data.usage.unknownCostRequests)} calls with unknown cost`
+                ? `Plus ${formatQuantity(data.usage.unknownCostRequests, "call")} with unknown cost`
                 : data.usage.requests > 0
-                  ? `${formatCount(data.usage.requests)} provider calls`
+                  ? formatQuantity(data.usage.requests, "provider call")
                   : "No provider calls yet"
             }
           />
@@ -227,7 +227,7 @@ function UsagePanel({ usage, className }: { usage: UsageSummary; className?: str
         ) : hasCost ? (
           <DailyBars
             label="Known spend per day"
-            data={usage.daily.map((d) => ({ day: d.day, value: d.costUsdMicros, detail: `${formatCount(d.requests)} calls` }))}
+            data={usage.daily.map((d) => ({ day: d.day, value: d.costUsdMicros, detail: formatQuantity(d.requests, "call") }))}
             formatValue={(v) => formatUsd(v)}
           />
         ) : (
@@ -311,7 +311,7 @@ function RecentProjectsPanel({ data }: { data: DashboardData }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-fg group-hover:text-ember-300">{p.title}</p>
                     <p className="truncate text-xs text-fg-subtle">
-                      {genreLabel(p.genre)} · {formatCount(p.episodeCount)} episodes
+                      {genreLabel(p.genre)} · {formatQuantity(p.episodeCount, "episode")}
                     </p>
                   </div>
                   <RelativeTime date={p.updated_at} className="shrink-0 text-xs text-fg-faint" />

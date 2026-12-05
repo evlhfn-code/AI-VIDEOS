@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "@/shared/database.types";
 import { getPublicEnv } from "@/shared/env.public";
@@ -13,6 +14,11 @@ export type AppSupabaseClient = ReturnType<typeof createServerClient<Database>>;
 export async function createSupabaseServerClient(): Promise<AppSupabaseClient> {
   const env = getPublicEnv();
   const cookieStore = await cookies();
+  // With partial prefetching, cookies() can resolve during a runtime prerender, and Supabase Auth
+  // reads the clock while it loads the session, which prerendering forbids. io() keeps the client,
+  // and everything that depends on the user's data, out of every prerender; in a real request it
+  // resolves immediately.
+  await io();
   return createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll() {

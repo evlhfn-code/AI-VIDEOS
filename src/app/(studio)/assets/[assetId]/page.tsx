@@ -20,6 +20,7 @@ import { listProjects } from "@/server/services/projects";
 import { ASSET_ROLE_LABELS } from "@/shared/domain";
 import { formatBytes, formatTimecode } from "@/shared/format";
 import { isUuid } from "@/shared/ids";
+import { summarizeMedia } from "@/shared/media";
 import { isProbeable } from "@/shared/storage";
 import { deleteAssetAction, reanalyseAssetAction } from "../actions";
 
@@ -44,6 +45,7 @@ async function AssetView({ params }: Pick<PageProps<"/assets/[assetId]">, "param
     isProbeable(asset.kind) ? getJobByKey(supabase, idempotencyKeys.assetProbe(asset.id)) : Promise.resolve(null),
   ]);
   const project = projects.find((p) => p.id === asset.project_id) ?? null;
+  const media = summarizeMedia(asset.metadata);
 
   return (
     <>
@@ -69,12 +71,17 @@ async function AssetView({ params }: Pick<PageProps<"/assets/[assetId]">, "param
                 <Detail label="Duration" value={asset.duration_ms ? formatTimecode(asset.duration_ms) : pendingOr(asset, "—")} />
                 <Detail label="Source" value={asset.source === "upload" ? "Uploaded" : asset.source === "render" ? "Render" : "Generated"} />
                 <Detail label="Uploaded" value={<RelativeTime date={asset.created_at} />} />
-                <div className="col-span-2 sm:col-span-3">
-                  <dt className="text-fg-faint">SHA-256</dt>
-                  <dd className="mt-0.5 font-mono text-[11px] break-all text-fg-muted">
-                    {asset.checksum_sha256 ?? pendingOr(asset, "Not computed")}
-                  </dd>
-                </div>
+                {media?.video ? <Detail label="Video" value={media.video} /> : null}
+                {media?.audio ? <Detail label="Audio" value={media.audio} /> : null}
+                {/* Checksums come from media analysis, which documents don't go through. */}
+                {isProbeable(asset.kind) || asset.checksum_sha256 ? (
+                  <div className="col-span-2 sm:col-span-3">
+                    <dt className="text-fg-faint">SHA-256</dt>
+                    <dd className="mt-0.5 font-mono text-[11px] break-all text-fg-muted">
+                      {asset.checksum_sha256 ?? pendingOr(asset, "Not computed")}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </PanelBody>
           </Panel>

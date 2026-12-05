@@ -10,7 +10,7 @@ export function AssetCard({ asset }: { asset: AssetWithUrl }) {
   return (
     <Link
       href={`/assets/${asset.id}`}
-      className="group flex flex-col overflow-hidden rounded-lg border border-line bg-ink-900/80 transition-colors hover:border-ember-500/30"
+      className="group flex w-full min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-ink-900/80 transition-colors hover:border-ember-500/30"
     >
       <AssetThumb kind={asset.kind} url={asset.url} durationMs={asset.duration_ms} className="aspect-[4/3]" />
       <div className="flex flex-1 flex-col gap-2 p-3">

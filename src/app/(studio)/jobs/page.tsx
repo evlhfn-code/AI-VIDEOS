@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState, ProgressBar, Skeleton } from "@/components/ui/feedback";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
-import { JOB_DEFINITIONS, jobLabel } from "@/pipeline/jobs";
+import { JOB_DEFINITIONS, jobLabel, jobSubject } from "@/pipeline/jobs";
 import { requireUser } from "@/server/auth";
 import { foldStatusCounts } from "@/server/services/dashboard";
 import { type JobRow, listJobs } from "@/server/services/jobs";
@@ -53,6 +53,15 @@ async function JobsView({ searchParams }: Pick<PageProps<"/jobs">, "searchParams
   ]);
   if (counts.error) throw new Error(`Could not load job counts: ${counts.error.message}`);
   const byStatus = foldStatusCounts(counts.data).jobs;
+
+  // Name each job's subject. A missing title means the asset was deleted since.
+  const assetIds = [...new Set(jobs.flatMap((job) => jobSubject(job.type, job.payload)?.id ?? []))];
+  const assetTitles = new Map<string, string>();
+  if (assetIds.length > 0) {
+    const { data, error } = await supabase.from("assets").select("id, title").in("id", assetIds);
+    if (error) throw new Error(`Could not load job subjects: ${error.message}`);
+    for (const asset of data) assetTitles.set(asset.id, asset.title);
+  }
   const live = byStatus.queued + byStatus.processing > 0;
 
   return (
@@ -84,7 +93,7 @@ async function JobsView({ searchParams }: Pick<PageProps<"/jobs">, "searchParams
         ) : (
           <ul className="flex flex-col gap-2">
             {jobs.map((job) => (
-              <JobRowItem key={job.id} job={job} />
+              <JobRowItem key={job.id} job={job} assetTitles={assetTitles} />
             ))}
           </ul>
         )}
@@ -101,15 +110,31 @@ async function JobsView({ searchParams }: Pick<PageProps<"/jobs">, "searchParams
   );
 }
 
-function JobRowItem({ job }: { job: JobRow }) {
+function JobRowItem({ job, assetTitles }: { job: JobRow; assetTitles: Map<string, string> }) {
   const known = job.type in JOB_DEFINITIONS;
+  const subject = jobSubject(job.type, job.payload);
+  const subjectTitle = subject ? assetTitles.get(subject.id) : undefined;
   // A queued job with attempts behind it failed before and is waiting out its backoff.
   const waitingToRetry = job.status === "queued" && job.attempts > 0;
   return (
     <li className="rounded-lg border border-line bg-ink-900/70 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm text-fg">{jobLabel(job.type)}</p>
+          <p className="truncate text-sm text-fg">
+            {jobLabel(job.type)}
+            {subject ? (
+              <>
+                <span className="text-fg-faint"> · </span>
+                {subjectTitle !== undefined ? (
+                  <Link href={`/assets/${subject.id}`} className="text-fg-muted hover:text-ember-300 hover:underline">
+                    {subjectTitle}
+                  </Link>
+                ) : (
+                  <span className="text-fg-faint">deleted asset</span>
+                )}
+              </>
+            ) : null}
+          </p>
           <p className="truncate font-mono text-[11px] text-fg-faint">
             {job.type}
             {!known ? " · unknown type" : ""}

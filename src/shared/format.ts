@@ -81,3 +81,8 @@ export function formatRelative(date: string | Date, now: Date = new Date()): str
 export function formatCount(n: number): string {
   return new Intl.NumberFormat("en-US").format(n);
 }
+
+/** A count with its noun: "1 episode", "3 episodes", "1,204 calls". */
+export function formatQuantity(n: number, singular: string, plural = `${singular}s`): string {
+  return `${formatCount(n)} ${n === 1 ? singular : plural}`;
+}

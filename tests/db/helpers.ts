@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 
@@ -69,3 +70,22 @@ export async function as<T>(
 export const user = (id: string): Role => ({ kind: "user", id });
 export const service: Role = { kind: "service" };
 export const anon: Role = { kind: "anon" };
+
+let api: { url: string; secretKey: string } | undefined;
+
+/**
+ * URL and secret key of the local Supabase API, for tests that go through HTTP (Storage, RPCs as
+ * the worker calls them). Taken from the environment if set, otherwise from `supabase status`.
+ */
+export function localApi(): { url: string; secretKey: string } {
+  if (api) return api;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  if (url && secretKey) return (api = { url, secretKey });
+  const out = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "json"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  const status = JSON.parse(out) as { API_URL: string; SECRET_KEY: string };
+  return (api = { url: status.API_URL, secretKey: status.SECRET_KEY });
+}

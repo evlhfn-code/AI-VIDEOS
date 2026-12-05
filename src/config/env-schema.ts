@@ -48,11 +48,17 @@ export const serverEnvSchema = z.object({
     blankToUndefined,
     z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   ),
+
+  // Worker only.
+  /** Jobs one worker process runs at the same time. */
+  WORKER_CONCURRENCY: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(16).default(2)),
+  /** ffprobe binary for media analysis; defaults to `ffprobe` on PATH. */
+  FFPROBE_PATH: optional(z.string().min(1)),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
-export function parseServerEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
+export function parseServerEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
   const parsed = serverEnvSchema.safeParse(source);
   if (!parsed.success) {
     // Name the offending variables, never echo their values.
